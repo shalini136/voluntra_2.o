@@ -22,6 +22,8 @@ export const VolunteerRegister = () => {
   const [interests, setInterests] = useState('Environment, Community Service');
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
+  const [step, setStep] = useState(1);
+  const [otp, setOtp] = useState('');
 
   const toggleSkill = (skill) => {
     if (selectedSkills.includes(skill)) {
@@ -42,17 +44,31 @@ export const VolunteerRegister = () => {
     return Object.keys(errs).length === 0;
   };
 
-  const handleSubmit = async (e) => {
+  const handleSendOtp = async (e) => {
     e.preventDefault();
     if (!validate()) return;
+    setLoading(true);
+    try {
+      const res = await axiosInstance.post('/send-otp', { email: formData.email, role: 'volunteer' });
+      if (res.success) {
+        toast.success('OTP sent to your email!');
+        setStep(2);
+      }
+    } catch (err) { /* Handled */ } finally { setLoading(false); }
+  };
 
+  const handleRegister = async (e) => {
+    e.preventDefault();
+    if (!otp || otp.length !== 6) { toast.error('Enter 6-digit OTP'); return; }
+    
     setLoading(true);
     try {
       const interestsArray = interests.split(',').map(i => i.trim()).filter(Boolean);
       const res = await axiosInstance.post('/volunteer/register', {
         ...formData,
         skills: selectedSkills,
-        interests: interestsArray
+        interests: interestsArray,
+        otp
       });
 
       if (res.success) {
@@ -80,9 +96,11 @@ export const VolunteerRegister = () => {
           <p className="text-sm text-slate-500 mt-1">Create your profile to start earning verified service hours</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={step === 1 ? handleSendOtp : handleRegister} className="space-y-5">
           
-          {/* Full Name */}
+          {step === 1 && (
+            <>
+              {/* Full Name */}
           <div>
             <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Full Name</label>
             <div className="relative">
@@ -188,6 +206,28 @@ export const VolunteerRegister = () => {
               {errors.confirmPassword && <p className="text-xs text-rose-500 font-semibold mt-1">{errors.confirmPassword}</p>}
             </div>
           </div>
+          </>
+          )}
+
+          {step === 2 && (
+            <div className="space-y-5">
+              <div className="text-center p-4 bg-[#FAF9F6] border border-slate-200 rounded-2xl">
+                <Mail className="w-8 h-8 text-rose-500 mx-auto mb-2" />
+                <p className="text-sm font-bold text-slate-800">Verify Your Email</p>
+                <p className="text-xs text-slate-500 mt-1">We sent a 6-digit code to <strong>{formData.email}</strong></p>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 text-center">Enter OTP Code</label>
+                <input
+                  type="text"
+                  maxLength={6}
+                  value={otp}
+                  onChange={e => setOtp(e.target.value)}
+                  className="w-full text-center tracking-[1em] font-mono text-2xl py-4 rounded-2xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-rose-500"
+                />
+              </div>
+            </div>
+          )}
 
           {/* Submit */}
           <button
@@ -195,8 +235,18 @@ export const VolunteerRegister = () => {
             disabled={loading}
             className="w-full py-4 rounded-2xl font-bold text-sm gradient-btn shadow-lg flex items-center justify-center gap-2 mt-6"
           >
-            {loading ? 'Creating Account...' : 'Register as Volunteer'} <ArrowRight className="w-4 h-4" />
+            {loading ? 'Processing...' : step === 1 ? 'Send OTP' : 'Verify & Register'} <ArrowRight className="w-4 h-4" />
           </button>
+
+          {step === 2 && (
+            <button
+              type="button"
+              onClick={() => setStep(1)}
+              className="w-full py-2 text-xs font-bold text-slate-500 hover:text-slate-700 mt-2"
+            >
+              ← Back to edit details
+            </button>
+          )}
 
         </form>
 

@@ -36,7 +36,7 @@ export const EventCard = ({ event, isOrganizer = false }) => {
         {/* Organizer */}
         <p className="text-xs font-semibold text-slate-500 mb-4 flex items-center gap-1.5">
           <ShieldCheck className="w-3.5 h-3.5 text-rose-500" />
-          <span>{event.organizerName || 'Verified Organizer'}</span>
+          <span>Hosted by {event.organizationName || event.organizerName || 'Verified Organizer'}</span>
         </p>
 
         {/* Description snippet */}

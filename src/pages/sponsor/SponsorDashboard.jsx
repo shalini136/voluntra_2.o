@@ -4,31 +4,32 @@ import { AuthContext } from '../../context/AuthContext';
 import axiosInstance from '../../api/axiosInstance';
 import { Loader } from '../../components/Loader';
 import toast from 'react-hot-toast';
-import { DollarSign, ShieldCheck, CheckCircle2, XCircle, Calendar, MapPin, ArrowRight, Building } from 'lucide-react';
+import { DollarSign, ShieldCheck, CheckCircle2, XCircle, Calendar, MapPin, ArrowRight, Building, Handshake, TrendingUp } from 'lucide-react';
 
 export const SponsorDashboard = () => {
   const { user } = useContext(AuthContext);
   const navigate = useNavigate();
 
   const [requests, setRequests] = useState([]);
+  const [sponsoredEvents, setSponsoredEvents] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchRequests();
+    Promise.all([fetchRequests(), fetchSponsoredEvents()]).finally(() => setLoading(false));
   }, []);
 
   const fetchRequests = async () => {
-    setLoading(true);
     try {
       const res = await axiosInstance.get('/sponsor/requests');
-      if (res.success) {
-        setRequests(res.data);
-      }
-    } catch (err) {
-      // Handled
-    } finally {
-      setLoading(false);
-    }
+      if (res.success) setRequests(res.data);
+    } catch (err) { /* Handled */ }
+  };
+
+  const fetchSponsoredEvents = async () => {
+    try {
+      const res = await axiosInstance.get('/sponsor/sponsored-events');
+      if (res.success) setSponsoredEvents(res.data);
+    } catch (err) { /* Handled */ }
   };
 
   const handleRespond = async (requestId, action, eventId) => {
@@ -42,9 +43,7 @@ export const SponsorDashboard = () => {
           fetchRequests();
         }
       }
-    } catch (err) {
-      // Handled
-    }
+    } catch (err) { /* Handled */ }
   };
 
   if (loading) return <Loader label="Loading Sponsor Dashboard & Requests Inbox..." />;
@@ -74,6 +73,55 @@ export const SponsorDashboard = () => {
           <span className="text-2xl font-black text-emerald-600">₹{(user?.totalDonated || 6420).toLocaleString()}</span>
         </div>
       </div>
+
+      {/* SPONSORED EVENTS SECTION */}
+      {sponsoredEvents.length > 0 && (
+        <div className="space-y-5">
+          <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
+            <Handshake className="w-6 h-6 text-emerald-600" />
+            <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">
+              Your Sponsored Events ({sponsoredEvents.length})
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+            {sponsoredEvents.map(({ requestId, requestedAmount, event }) => (
+              <div key={requestId} className="bg-white rounded-3xl p-6 shadow-xl border border-slate-100 hover:shadow-2xl transition-all group relative overflow-hidden">
+                <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-500 to-teal-400"></div>
+                
+                <div className="mb-3">
+                  <span className="text-xs font-bold uppercase tracking-widest text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
+                    {event?.category || 'Community'}
+                  </span>
+                </div>
+
+                <h3 className="text-lg font-extrabold text-slate-900 mb-1 line-clamp-2">{event?.title}</h3>
+                <p className="text-xs font-semibold text-slate-500 flex items-center gap-1 mb-3">
+                  <Building className="w-3.5 h-3.5 text-rose-400" /> {event?.organizerName}
+                </p>
+
+                <div className="flex flex-wrap gap-2 mb-4">
+                  <div className="flex items-center gap-1.5 text-xs text-slate-600 bg-slate-50 px-2.5 py-1 rounded-full border border-slate-200">
+                    <Calendar className="w-3.5 h-3.5 text-amber-500" />
+                    {event?.dateTime ? new Date(event.dateTime).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'TBD'}
+                  </div>
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
+                    <TrendingUp className="w-3.5 h-3.5" />
+                    ₹{(event?.totalFundsRaised || 0).toLocaleString()} raised
+                  </div>
+                </div>
+
+                <Link
+                  to={`/donate/${event?._id}`}
+                  className="text-xs font-bold text-emerald-600 hover:text-emerald-800 flex items-center gap-1 transition-colors"
+                >
+                  View Donation Page <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* REQUESTS INBOX */}
       <div className="space-y-6">

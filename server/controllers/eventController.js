@@ -8,6 +8,9 @@ import Volunteer from '../models/Volunteer.js';
 import { qrService } from '../services/qrService.js';
 import { aiService } from '../services/aiService.js';
 import { pdfService } from '../services/pdfService.js';
+import Feed from '../models/Feed.js';
+import OrgMember from '../models/OrgMember.js';
+import Organization from '../models/Organization.js';
 
 export const createEvent = async (req, res, next) => {
   try {
@@ -27,6 +30,13 @@ export const createEvent = async (req, res, next) => {
       certTemplate: certTemplate || 'modern',
       status: status || 'draft'
     });
+
+    // Resolve organization membership
+    const membership = await OrgMember.findOne({ organizerId: organizer._id, status: 'approved' }).populate('organizationId');
+    if (membership?.organizationId) {
+      newEvent.organizationId = membership.organizationId._id;
+      newEvent.organizationName = membership.organizationId.name;
+    }
 
     await newEvent.save();
 
@@ -185,6 +195,22 @@ export const endEvent = async (req, res, next) => {
       qrToken: checkOutToken
     });
     await systemMsg.save();
+
+    // Auto-generate community feed post
+    try {
+      const summary = await aiService.generateFeedPost(event, event.stats || {});
+      const feedPost = new Feed({
+        eventId: event._id,
+        title: event.title,
+        organizationName: event.organizerName || 'Civic Organization',
+        summary,
+        volunteersCount: event.stats?.completedCount || 0,
+        hoursLogged: event.stats?.totalHours || 0
+      });
+      await feedPost.save();
+    } catch (feedErr) {
+      console.error('[EventController] Feed post generation failed:', feedErr);
+    }
 
     res.json({
       success: true,

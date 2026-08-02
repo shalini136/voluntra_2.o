@@ -5,13 +5,17 @@ import axiosInstance from '../../api/axiosInstance';
 import { LeaderboardRow } from '../../components/LeaderboardRow';
 import { CertificateModal } from '../../components/CertificateModal';
 import { Loader } from '../../components/Loader';
-import { Award, Trophy, Clock, CheckCircle2, QrCode, Calendar, ArrowRight, ShieldCheck, Tag } from 'lucide-react';
+import { Award, Trophy, Clock, CheckCircle2, QrCode, Calendar, ArrowRight, ShieldCheck, Tag, Star } from 'lucide-react';
+import toast from 'react-hot-toast';
 
 export const VolunteerDashboard = () => {
   const { user } = useContext(AuthContext);
   const [dashboardData, setDashboardData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [selectedCert, setSelectedCert] = useState(null);
+  const [feedbackGiven, setFeedbackGiven] = useState({});
+  const [feedbackOpen, setFeedbackOpen] = useState(null); // certificateId
+  const [feedbackForm, setFeedbackForm] = useState({ rating: 0, review: '' });
 
   useEffect(() => {
     if (user?.id) {
@@ -31,6 +35,21 @@ export const VolunteerDashboard = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSubmitFeedback = async (cert) => {
+    if (!feedbackForm.rating) { toast.error('Please select a star rating'); return; }
+    try {
+      await axiosInstance.post('/feedback', {
+        eventId: cert.eventId,
+        rating: feedbackForm.rating,
+        review: feedbackForm.review
+      });
+      toast.success('Feedback submitted!');
+      setFeedbackGiven(prev => ({ ...prev, [cert._id]: true }));
+      setFeedbackOpen(null);
+      setFeedbackForm({ rating: 0, review: '' });
+    } catch (err) { /* Handled */ }
   };
 
   if (loading) {
@@ -208,10 +227,9 @@ export const VolunteerDashboard = () => {
             {certificates.map((cert) => (
               <div
                 key={cert._id || cert.certificateId}
-                onClick={() => setSelectedCert(cert)}
-                className="bg-[#FAF9F6] rounded-2xl p-5 border border-slate-200 hover:border-rose-300 shadow-xs hover:shadow-md transition-all duration-300 cursor-pointer group flex flex-col justify-between"
+                className="bg-[#FAF9F6] rounded-2xl p-5 border border-slate-200 hover:border-rose-300 shadow-xs hover:shadow-md transition-all duration-300 flex flex-col justify-between"
               >
-                <div>
+                <div onClick={() => setSelectedCert(cert)} className="cursor-pointer group">
                   <div className="flex items-center justify-between mb-3">
                     <span className="text-[10px] font-extrabold uppercase bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full border border-emerald-300">
                       Verified ✓
@@ -229,10 +247,56 @@ export const VolunteerDashboard = () => {
                   <span className="font-bold text-slate-700 flex items-center gap-1">
                     <Clock className="w-3.5 h-3.5 text-rose-500" /> {cert.hours} Hours
                   </span>
-                  <span className="font-bold text-rose-600 group-hover:translate-x-1 transition-transform flex items-center gap-1">
+                  <button
+                    onClick={() => setSelectedCert(cert)}
+                    className="font-bold text-rose-600 hover:translate-x-1 transition-transform flex items-center gap-1"
+                  >
                     View Certificate →
-                  </span>
+                  </button>
                 </div>
+
+                {/* Feedback Prompt */}
+                {feedbackGiven[cert._id] ? (
+                  <p className="mt-3 text-[11px] font-bold text-emerald-600 flex items-center gap-1"><CheckCircle2 className="w-3.5 h-3.5" /> Feedback submitted</p>
+                ) : feedbackOpen === cert._id ? (
+                  <div className="mt-3 bg-white rounded-2xl p-4 border border-rose-100 space-y-2">
+                    <p className="text-xs font-bold text-slate-700">Rate your experience</p>
+                    <div className="flex gap-1">
+                      {[1, 2, 3, 4, 5].map(n => (
+                        <button key={n} onClick={() => setFeedbackForm(f => ({ ...f, rating: n }))}
+                          className={`w-7 h-7 rounded-full flex items-center justify-center text-sm transition-all ${
+                            feedbackForm.rating >= n ? 'text-amber-500' : 'text-slate-300'
+                          }`}>
+                          <Star className="w-5 h-5 fill-current" />
+                        </button>
+                      ))}
+                    </div>
+                    <textarea
+                      rows={2}
+                      placeholder="Share a short review..."
+                      value={feedbackForm.review}
+                      onChange={e => setFeedbackForm(f => ({ ...f, review: e.target.value }))}
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-1 focus:ring-rose-500 resize-none"
+                    />
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => handleSubmitFeedback(cert)}
+                        className="flex-1 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700"
+                      >Submit</button>
+                      <button
+                        onClick={() => { setFeedbackOpen(null); setFeedbackForm({ rating: 0, review: '' }); }}
+                        className="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-500 hover:text-slate-700"
+                      >Cancel</button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => setFeedbackOpen(cert._id)}
+                    className="mt-3 text-[11px] font-bold text-slate-500 hover:text-rose-600 flex items-center gap-1 transition-colors"
+                  >
+                    <Star className="w-3.5 h-3.5" /> Leave Feedback
+                  </button>
+                )}
               </div>
             ))}
           </div>

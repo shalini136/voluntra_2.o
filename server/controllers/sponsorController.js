@@ -36,3 +36,24 @@ export const respondToSponsorshipRequest = async (req, res, next) => {
     next(err);
   }
 };
+
+export const getSponsoredEvents = async (req, res, next) => {
+  try {
+    const sponsorId = req.user.id;
+    const accepted = await SponsorshipRequest.find({ sponsorId, status: 'accepted' })
+      .populate('eventId')
+      .sort({ createdAt: -1 });
+
+    const events = accepted
+      .filter(r => r.eventId)
+      .map(r => ({
+        requestId: r._id,
+        requestedAmount: r.requestedAmount,
+        event: r.eventId
+      }));
+
+    res.json({ success: true, data: events });
+  } catch (err) {
+    next(err);
+  }
+};

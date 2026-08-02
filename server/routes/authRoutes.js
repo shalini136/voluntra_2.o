@@ -2,11 +2,16 @@ import express from 'express';
 import {
   registerVolunteer, loginVolunteer, getVolunteerDashboard,
   registerOrganizer, loginOrganizer,
-  registerSponsor, loginSponsor
+  registerSponsor, loginSponsor,
+  sendRegistrationOtp, verifyRegistrationOtp
 } from '../controllers/authController.js';
 import { protect } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
+
+// OTP Routes
+router.post('/send-otp', sendRegistrationOtp);
+router.post('/verify-otp', verifyRegistrationOtp);
 
 // Volunteer
 router.post('/volunteer/register', registerVolunteer);

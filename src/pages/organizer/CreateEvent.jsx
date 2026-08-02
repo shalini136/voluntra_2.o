@@ -17,7 +17,7 @@ export const CreateEvent = () => {
 
   const [activeTab, setActiveTab] = useState('manual'); // 'brochure', 'ai', 'manual'
   const [aiPrompt, setAiPrompt] = useState('');
-  const [brochureText, setBrochureText] = useState('');
+  const [brochureFile, setBrochureFile] = useState(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -44,13 +44,17 @@ export const CreateEvent = () => {
 
   // AI Brochure Parsing Handler
   const handleParseBrochure = async () => {
-    if (!brochureText.trim()) {
-      toast.error('Please paste flyer or brochure text to extract');
+    if (!brochureFile) {
+      toast.error('Please select a flyer or brochure file to extract');
       return;
     }
     setAiLoading(true);
     try {
-      const res = await axiosInstance.post('/ai/parse-brochure', { brochureText });
+      const form = new FormData();
+      form.append('brochure', brochureFile);
+      const res = await axiosInstance.post('/ai/parse-brochure', form, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
       if (res.success && res.data) {
         const extracted = res.data;
         setFormData(prev => ({
@@ -213,15 +217,14 @@ export const CreateEvent = () => {
       {activeTab === 'brochure' && (
         <div className="bg-rose-50/60 rounded-3xl p-6 border border-rose-200 shadow-md space-y-4">
           <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
-            <Upload className="w-5 h-5 text-rose-500" /> Upload / Paste Flyer Brochure Text
+            <Upload className="w-5 h-5 text-rose-500" /> Upload Flyer Brochure (PDF/Text)
           </h3>
-          <textarea
-            rows="4"
-            placeholder="Paste text extracted from flyer or event PDF (e.g. 'Beach Cleanup Drive 2026 at Kovalam. Need 10 logistics leads and 90 cleaners. Date: Sunday 7 AM...')"
-            value={brochureText}
-            onChange={(e) => setBrochureText(e.target.value)}
+          <input
+            type="file"
+            accept=".pdf,.txt"
+            onChange={(e) => setBrochureFile(e.target.files[0])}
             className="w-full p-4 rounded-2xl border border-slate-200 text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-rose-500 bg-white"
-          ></textarea>
+          />
           <button
             type="button"
             onClick={handleParseBrochure}

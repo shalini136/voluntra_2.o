@@ -59,6 +59,7 @@ export const getEventDonationTotal = async (req, res, next) => {
     const donations = await Donation.find({ eventId: id }).sort({ createdAt: -1 });
     const total = event.totalFundsRaised || donations.reduce((acc, d) => acc + d.amount, 0);
 
+    res.set('Cache-Control', 'no-store');
     res.json({
       success: true,
       data: {

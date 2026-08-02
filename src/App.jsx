@@ -5,9 +5,11 @@ import { AuthProvider } from './context/AuthContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { ProtectedRoute } from './components/ProtectedRoute';
+import { FAQWidget } from './components/FAQWidget';
 
 import { LandingPage } from './pages/LandingPage';
 import { NotFound } from './pages/NotFound';
+import { Feed } from './pages/Feed';
 
 import { VolunteerRegister } from './pages/volunteer/VolunteerRegister';
 import { VolunteerLogin } from './pages/volunteer/VolunteerLogin';
@@ -21,6 +23,8 @@ import { OrganizerDashboard } from './pages/organizer/OrganizerDashboard';
 import { CreateEvent } from './pages/organizer/CreateEvent';
 import { ManageApplicants } from './pages/organizer/ManageApplicants';
 import { EventControlRoom } from './pages/organizer/EventControlRoom';
+import { OrgSetup } from './pages/organizer/OrgSetup';
+import { OrgDashboard } from './pages/organizer/OrgDashboard';
 
 import { SponsorLanding } from './pages/sponsor/SponsorLanding';
 import { SponsorRegister } from './pages/sponsor/SponsorRegister';
@@ -34,6 +38,9 @@ export default function App() {
     <AuthProvider>
       <Router>
         <div className="flex flex-col min-h-screen bg-[#FAF9F6] text-slate-800 font-sans">
+          
+          
+          <FAQWidget />
           
           <Toaster
             position="top-right"
@@ -58,6 +65,15 @@ export default function App() {
               <Route path="/sponsor" element={<SponsorLanding />} />
               <Route path="/donate/:eventId" element={<DonatePage />} />
               <Route path="/verify/:certificateId" element={<CertificateVerify />} />
+              
+              <Route
+                path="/feed"
+                element={
+                  <ProtectedRoute>
+                    <Feed />
+                  </ProtectedRoute>
+                }
+              />
 
               {/* Volunteer Auth & Protected */}
               <Route path="/volunteer/register" element={<VolunteerRegister />} />
@@ -90,6 +106,22 @@ export default function App() {
               {/* Organizer Auth & Protected */}
               <Route path="/organizer/register" element={<OrganizerRegister />} />
               <Route path="/organizer/login" element={<OrganizerLogin />} />
+              <Route
+                path="/organizer/organization/setup"
+                element={
+                  <ProtectedRoute allowedRole="organizer">
+                    <OrgSetup />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/organizer/organization"
+                element={
+                  <ProtectedRoute allowedRole="organizer">
+                    <OrgDashboard />
+                  </ProtectedRoute>
+                }
+              />
               <Route
                 path="/organizer/dashboard"
                 element={

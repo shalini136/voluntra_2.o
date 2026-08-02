@@ -19,7 +19,9 @@ const eventSchema = new mongoose.Schema({
   },
   category: { type: String, required: true, default: 'Community' },
   organizerId: { type: mongoose.Schema.Types.ObjectId, ref: 'Organizer', required: true },
-  organizerName: { type: String },
+  organizerName: { type: String }, // kept for display fallback
+  organizationId: { type: mongoose.Schema.Types.ObjectId, ref: 'Organization', default: null },
+  organizationName: { type: String, default: '' }, // denormalized for fast reads
   status: { type: String, enum: ['draft', 'published', 'live', 'closed'], default: 'draft' },
   roles: [roleSchema],
   certTemplate: { type: String, enum: ['classic', 'modern', 'gold'], default: 'modern' },

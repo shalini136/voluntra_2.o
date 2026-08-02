@@ -8,6 +8,8 @@ import Certificate from './models/Certificate.js';
 import Donation from './models/Donation.js';
 import SponsorshipRequest from './models/SponsorshipRequest.js';
 import Message from './models/Message.js';
+import Organization from './models/Organization.js';
+import OrgMember from './models/OrgMember.js';
 import { qrService } from './services/qrService.js';
 
 export const seedDatabase = async () => {
@@ -33,6 +35,23 @@ export const seedDatabase = async () => {
       totalHoursGenerated: 309
     });
     await organizer.save();
+
+    // 1b. Create Organization: Rotaract Club of SSN
+    const org = new Organization({
+      name: 'Rotaract Club of SSN',
+      mission: 'Empowering youth-led civic action through community service, environmental stewardship, and transparent volunteer engagement.',
+      category: 'Social Service',
+      createdBy: organizer._id
+    });
+    await org.save();
+
+    // Make the organizer an Admin member
+    await OrgMember.create({
+      organizationId: org._id,
+      organizerId: organizer._id,
+      internalRole: 'Admin',
+      status: 'approved'
+    });
 
     // 2. Create Volunteer: Priya
     const volunteerPriya = new Volunteer({
@@ -79,6 +98,8 @@ export const seedDatabase = async () => {
       category: 'Environment',
       organizerId: organizer._id,
       organizerName: organizer.organizationName,
+      organizationId: org._id,
+      organizationName: org.name,
       status: 'closed',
       certTemplate: 'modern',
       totalFundsRaised: 6420,

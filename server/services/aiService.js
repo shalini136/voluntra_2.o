@@ -222,5 +222,26 @@ The **${event.title}** was successfully executed on ${new Date(event.dateTime).t
 
 ### CONCLUSION
 This drive achieved all primary objectives. Verified records have been permanently logged to each volunteer's public profile and leaderboard standings.`;
+  },
+
+  // 6. Generate Community Feed Post
+  async generateFeedPost(event, stats) {
+    if (anthropicClient) {
+      try {
+        const response = await anthropicClient.messages.create({
+          model: 'claude-3-5-haiku-20241022',
+          max_tokens: 300,
+          messages: [{
+            role: 'user',
+            content: `Write a short, engaging, 2-3 sentence community feed summary for the completed event "${event.title}" hosted by "${event.organizerName}". It had ${stats.completedCount} volunteers and ${stats.totalHours} hours logged.`
+          }]
+        });
+        return response.content[0].text.trim();
+      } catch (err) {
+        console.warn('[AIService] Claude API call failed for generateFeedPost:', err.message);
+      }
+    }
+    
+    return `Incredible impact at the ${event.title} hosted by ${event.organizerName || 'our civic partners'}! A massive shoutout to the ${stats.completedCount || 0} volunteers who came together to contribute ${stats.totalHours || 0} verified service hours for our community.`;
   }
 };

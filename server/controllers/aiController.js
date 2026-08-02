@@ -1,10 +1,24 @@
 import { aiService } from '../services/aiService.js';
 import Sponsor from '../models/Sponsor.js';
+import { createRequire } from 'module';
+const require = createRequire(import.meta.url);
+const pdfParse = require('pdf-parse');
 
 export const parseBrochure = async (req, res, next) => {
   try {
-    const { brochureText } = req.body;
-    if (!brochureText) return res.status(400).json({ success: false, message: 'Brochure text is required' });
+    if (!req.file) return res.status(400).json({ success: false, message: 'Brochure file is required' });
+
+    let brochureText = '';
+    if (req.file.mimetype === 'application/pdf') {
+      const data = await pdfParse(req.file.buffer);
+      brochureText = data.text;
+    } else {
+      brochureText = req.file.buffer.toString('utf-8');
+    }
+
+    if (!brochureText.trim()) {
+      return res.status(400).json({ success: false, message: 'Could not extract text from file' });
+    }
 
     const extracted = await aiService.parseBrochure(brochureText);
     res.json({ success: true, data: extracted });

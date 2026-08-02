@@ -14,6 +14,9 @@ import sponsorRoutes from './routes/sponsorRoutes.js';
 import donationRoutes from './routes/donationRoutes.js';
 import chatRoutes from './routes/chatRoutes.js';
 import aiRoutes from './routes/aiRoutes.js';
+import feedRoutes from './routes/feedRoutes.js';
+import organizationRoutes from './routes/organizationRoutes.js';
+import feedbackRoutes from './routes/feedbackRoutes.js';
 
 dotenv.config();
 
@@ -39,6 +42,9 @@ app.use('/api/sponsor', sponsorRoutes);
 app.use('/api/donations', donationRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/ai', aiRoutes);
+app.use('/api/feed', feedRoutes);
+app.use('/api/organizations', organizationRoutes);
+app.use('/api/feedback', feedbackRoutes);
 
 // Error Handler
 app.use(errorHandler);
